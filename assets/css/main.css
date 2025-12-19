@@ -97,6 +97,172 @@ body::before {
     pointer-events: none;
     z-index: 1;
     overflow: hidden;
+    transition: opacity 0.5s ease;
+}
+
+.cinema-particles--hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Кнопка избранного */
+.watchlist-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 
+        0 2px 8px rgba(0, 0, 0, 0.3),
+        0 0 0 1px rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+.watchlist-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(250, 204, 21, 0.2) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.watchlist-btn:hover {
+    transform: scale(1.1);
+    background: rgba(0, 0, 0, 0.9);
+    box-shadow: 
+        0 4px 12px rgba(0, 0, 0, 0.5),
+        0 0 0 1px rgba(250, 204, 21, 0.3),
+        0 0 20px rgba(250, 204, 21, 0.2);
+}
+
+.watchlist-btn:hover::before {
+    opacity: 1;
+}
+
+.watchlist-btn:active {
+    transform: scale(0.95);
+}
+
+.watchlist-btn svg {
+    width: 20px;
+    height: 20px;
+    transition: all 0.3s ease;
+    filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.5));
+}
+
+.watchlist-btn--active {
+    background: linear-gradient(135deg, #facc15 0%, #fbbf24 100%);
+    box-shadow: 
+        0 4px 16px rgba(250, 204, 21, 0.4),
+        0 0 0 2px rgba(250, 204, 21, 0.3),
+        0 0 30px rgba(250, 204, 21, 0.3);
+    animation: watchlist-pulse 2s ease-in-out infinite;
+}
+
+.watchlist-btn--active:hover {
+    background: linear-gradient(135deg, #fde047 0%, #facc15 100%);
+    box-shadow: 
+        0 6px 20px rgba(250, 204, 21, 0.5),
+        0 0 0 2px rgba(250, 204, 21, 0.4),
+        0 0 40px rgba(250, 204, 21, 0.4);
+    transform: scale(1.15);
+}
+
+.watchlist-btn--active svg {
+    filter: drop-shadow(0 0 8px rgba(0, 0, 0, 0.5));
+    animation: watchlist-star-spin 0.5s ease-out;
+}
+
+@keyframes watchlist-pulse {
+    0%, 100% {
+        box-shadow: 
+            0 4px 16px rgba(250, 204, 21, 0.4),
+            0 0 0 2px rgba(250, 204, 21, 0.3),
+            0 0 30px rgba(250, 204, 21, 0.3);
+    }
+    50% {
+        box-shadow: 
+            0 4px 20px rgba(250, 204, 21, 0.6),
+            0 0 0 2px rgba(250, 204, 21, 0.5),
+            0 0 40px rgba(250, 204, 21, 0.5);
+    }
+}
+
+@keyframes watchlist-star-spin {
+    0% {
+        transform: scale(0) rotate(0deg);
+        opacity: 0;
+    }
+    50% {
+        transform: scale(1.3) rotate(180deg);
+    }
+    100% {
+        transform: scale(1) rotate(360deg);
+        opacity: 1;
+    }
+}
+
+/* Кнопка избранного в строке (для страницы фильма) */
+.watchlist-btn--inline {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-main);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.watchlist-btn--inline svg {
+    width: 18px;
+    height: 18px;
+}
+
+.watchlist-btn--inline:hover {
+    background: var(--bg-elevated-soft);
+    border-color: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.watchlist-btn--inline.watchlist-btn--active {
+    background: linear-gradient(135deg, #facc15 0%, #fbbf24 100%);
+    border-color: #facc15;
+    color: #000;
+    box-shadow: 
+        0 4px 12px rgba(250, 204, 21, 0.3),
+        0 0 0 1px rgba(250, 204, 21, 0.2);
+}
+
+.watchlist-btn--inline.watchlist-btn--active:hover {
+    background: linear-gradient(135deg, #fde047 0%, #facc15 100%);
+    box-shadow: 
+        0 6px 16px rgba(250, 204, 21, 0.4),
+        0 0 0 1px rgba(250, 204, 21, 0.3);
+}
+
+.watchlist-btn--inline.watchlist-btn--active svg {
+    fill: currentColor;
+    filter: none;
 }
 
 /* Отдельные летающие частицы/огоньки */
@@ -743,14 +909,67 @@ a[role="button"]:active::after,
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: all var(--transition-fast);
+    position: relative;
 }
 
 .topbar__icon-btn:hover {
     background-color: rgba(148,163,184,0.15);
+    transform: translateY(-1px);
 }
 
 .topbar__icon-btn--active {
     background-color: rgba(148,163,184,0.15);
+}
+
+/* Кнопка меню - скрыта на десктопе, видна только на мобильных */
+#menu-btn {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    #menu-btn {
+        display: flex;
+    }
+}
+
+/* Стили для иконки календаря */
+.topbar__icon-btn--calendar {
+    padding: 8px;
+}
+
+.calendar-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--text-main);
+    transition: all var(--transition-fast);
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
+}
+
+.topbar__icon-btn--calendar:hover .calendar-icon {
+    color: var(--accent);
+    transform: scale(1.1);
+    filter: drop-shadow(0 2px 4px rgba(250, 204, 21, 0.4));
+}
+
+.topbar__icon-btn--calendar:active .calendar-icon {
+    transform: scale(0.95);
+}
+
+/* Анимация при наведении на календарь */
+.topbar__icon-btn--calendar::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 10px;
+    background: radial-gradient(circle at center, rgba(250, 204, 21, 0.15) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+    z-index: -1;
+}
+
+.topbar__icon-btn--calendar:hover::before {
+    opacity: 1;
 }
 
 /* Выпадающее меню жанров */
@@ -948,12 +1167,16 @@ a[role="button"]:active::after,
 }
 
 .movie-card:hover {
-    transform: translateY(-8px) scale(1.02);
+    transform: translateY(-8px) scale(1.02) translateZ(0);
+    -webkit-transform: translateY(-8px) scale(1.02) translateZ(0);
     box-shadow: 
         0 24px 60px rgba(0, 0, 0, 0.8),
         0 0 40px rgba(250, 204, 21, 0.15),
         inset 0 1px 0 rgba(250, 204, 21, 0.1);
     border: 1px solid rgba(250, 204, 21, 0.2);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    will-change: transform;
 }
 
 .movie-card:hover::before {
@@ -981,11 +1204,18 @@ a[role="button"]:active::after,
 
 .movie-card__poster {
     width: 100%;
-    border-radius: 16px;
+    border-radius: 0;
     display: block;
     object-fit: cover;
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+    will-change: transform;
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: auto;
 }
 
 .movie-card:hover .movie-card__poster {
@@ -1039,6 +1269,7 @@ a[role="button"]:active::after,
     font-size: 13px;
     color: var(--text-muted);
 }
+
 
 /* SESSION CHIPS */
 
@@ -2480,23 +2711,44 @@ a[role="button"]:active::after,
     transform: translateY(-50%) scale(1.05);
 }
 
+/* Стрелки навигации баннера - явное позиционирование */
+.hero-banner__container .hero-banner__arrow--prev,
+.hero-banner .hero-banner__arrow--prev,
 .hero-banner__arrow--prev {
-    left: 24px;
+    position: absolute !important;
+    top: 50% !important;
+    left: 24px !important;
+    right: auto !important;
+    transform: translateY(-50%) !important;
+    z-index: 3 !important;
 }
 
 @media (max-width: 768px) {
+    .hero-banner__container .hero-banner__arrow--prev,
+    .hero-banner .hero-banner__arrow--prev,
     .hero-banner__arrow--prev {
-        left: 12px;
+        left: 12px !important;
+        right: auto !important;
     }
 }
 
+.hero-banner__container .hero-banner__arrow--next,
+.hero-banner .hero-banner__arrow--next,
 .hero-banner__arrow--next {
-    right: 24px;
+    position: absolute !important;
+    top: 50% !important;
+    left: auto !important;
+    right: 24px !important;
+    transform: translateY(-50%) !important;
+    z-index: 3 !important;
 }
 
 @media (max-width: 768px) {
+    .hero-banner__container .hero-banner__arrow--next,
+    .hero-banner .hero-banner__arrow--next,
     .hero-banner__arrow--next {
-        right: 12px;
+        left: auto !important;
+        right: 12px !important;
     }
 }
 
@@ -2602,7 +2854,7 @@ a[role="button"]:active::after,
 .movie-card {
     display: flex;
     flex-direction: column;
-    border-radius: var(--radius-lg);
+    border-radius: 0;
     background: linear-gradient(135deg, rgba(18, 18, 26, 0.95) 0%, rgba(10, 10, 15, 0.98) 100%);
     border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.03);
@@ -2612,13 +2864,17 @@ a[role="button"]:active::after,
     position: relative;
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
+    backface-visibility: hidden;
+    transform: translateZ(0);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 .movie-card::before {
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: var(--radius-lg);
+    border-radius: 0;
     background: var(--gradient-accent);
     opacity: 0;
     transition: opacity var(--transition-normal);
@@ -2639,9 +2895,12 @@ a[role="button"]:active::after,
 }
 
 .movie-card:hover {
-    transform: translateY(-12px) scale(1.03);
+    transform: translateY(-12px) scale(1.03) translateZ(0);
+    -webkit-transform: translateY(-12px) scale(1.03) translateZ(0);
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(250, 204, 21, 0.15), 0 0 0 1px rgba(250, 204, 21, 0.2);
     border-color: rgba(250, 204, 21, 0.3);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
 }
 
 .movie-card:hover::before {
@@ -2676,11 +2935,21 @@ a[role="button"]:active::after,
     display: block;
     transition: transform var(--transition-slow), filter var(--transition-normal);
     filter: brightness(0.9) saturate(1.05);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+    will-change: transform;
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: auto;
 }
 
 .movie-card:hover .movie-card__poster {
-    transform: scale(1.1);
+    transform: scale(1.1) translateZ(0);
+    -webkit-transform: scale(1.1) translateZ(0);
     filter: brightness(1) saturate(1.15);
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: auto;
 }
 
 .movie-card__play-overlay {
@@ -2861,59 +3130,6 @@ a[role="button"]:active::after,
     margin-top: 4px;
 }
 
-/* chip */
-
-.session-chip {
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-elevated);
-    color: var(--text-main);
-    padding: 8px 14px;
-    font-size: 13px;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    transition: all var(--transition-fast);
-    position: relative;
-    overflow: hidden;
-}
-
-.session-chip::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--gradient-accent);
-    opacity: 0;
-    transition: opacity var(--transition-fast);
-}
-
-.session-chip:hover {
-    border-color: var(--accent);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(250, 204, 21, 0.2);
-}
-
-.session-chip:hover::before {
-    opacity: 0.1;
-}
-
-.session-chip__time,
-.session-chip__price,
-.session-chip__hall {
-    position: relative;
-    z-index: 1;
-}
-
-.session-chip__time {
-    font-weight: 600;
-}
-
-.session-chip__price {
-    color: #facc15;
-    font-weight: 500;
-}
 /* МОДАЛЬНОЕ ОКНО КАЛЕНДАРЯ */
 .calendar-modal {
     position: fixed;
@@ -4236,18 +4452,18 @@ a[role="button"]:active::after,
 .trailer-modal {
     position: fixed;
     inset: 0;
-    z-index: 100;
+    z-index: 10000;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: transparent;
+    background: rgba(0, 0, 0, 0.9);
 }
 
 .trailer-modal__backdrop {
     position: absolute;
     inset: 0;
     cursor: pointer;
-    background: transparent;
+    background: rgba(0, 0, 0, 0.5);
 }
 
 .trailer-modal__content {
@@ -4255,9 +4471,9 @@ a[role="button"]:active::after,
     width: 90%;
     max-width: 1200px;
     aspect-ratio: 16/9;
-    background: rgba(0, 0, 0, 0.9);
+    background: rgba(0, 0, 0, 0.95);
     border-radius: var(--radius-lg);
-    overflow: hidden;
+    overflow: visible;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
     z-index: 1;
     border: 1px solid rgba(255, 255, 255, 0.2);
@@ -4269,6 +4485,14 @@ a[role="button"]:active::after,
     position: relative;
     width: 100%;
     height: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+}
+
+/* Убеждаемся, что элементы управления iframe видны */
+.trailer-modal__video-wrapper iframe {
+    pointer-events: auto !important;
+    z-index: 2 !important;
 }
 
 .trailer-modal__video {
@@ -4279,19 +4503,102 @@ a[role="button"]:active::after,
     outline: none;
 }
 
-.trailer-modal__video::-webkit-media-controls-panel {
-    background-color: rgba(0, 0, 0, 0.5);
+/* Улучшенные стили для элементов управления видео HTML5 */
+video.trailer-modal__video--html5 {
+    cursor: pointer;
 }
 
-.trailer-modal__video::-webkit-media-controls-play-button,
-.trailer-modal__video::-webkit-media-controls-volume-slider,
-.trailer-modal__video::-webkit-media-controls-fullscreen-button {
-    filter: brightness(0) invert(1);
+video.trailer-modal__video--html5::-webkit-media-controls-enclosure {
+    background-color: rgba(0, 0, 0, 0.9) !important;
+    border-radius: 0 !important;
+    opacity: 1 !important;
+    display: flex !important;
+    visibility: visible !important;
+    position: relative !important;
+    z-index: 10 !important;
+}
+
+video.trailer-modal__video--html5::-webkit-media-controls-panel {
+    background-color: rgba(0, 0, 0, 0.9) !important;
+    opacity: 1 !important;
+    display: flex !important;
+    visibility: visible !important;
+    z-index: 10 !important;
+    position: relative !important;
+}
+
+video.trailer-modal__video--html5::-webkit-media-controls-play-button,
+video.trailer-modal__video--html5::-webkit-media-controls-pause-button {
+    filter: brightness(0) invert(1) !important;
+    opacity: 1 !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 40px !important;
+    height: 40px !important;
+    background-color: transparent !important;
+}
+
+video.trailer-modal__video--html5::-webkit-media-controls-volume-slider,
+video.trailer-modal__video--html5::-webkit-media-controls-mute-button {
+    filter: brightness(0) invert(1) !important;
+    opacity: 1 !important;
+    display: block !important;
+    visibility: visible !important;
+    background-color: transparent !important;
+}
+
+video.trailer-modal__video--html5::-webkit-media-controls-fullscreen-button {
+    filter: brightness(0) invert(1) !important;
+    opacity: 1 !important;
+    display: block !important;
+    visibility: visible !important;
+    background-color: transparent !important;
+}
+
+video.trailer-modal__video--html5::-webkit-media-controls-timeline {
+    filter: brightness(0) invert(1) !important;
+    opacity: 1 !important;
+    display: block !important;
+    visibility: visible !important;
+    background-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+video.trailer-modal__video--html5::-webkit-media-controls-current-time-display,
+video.trailer-modal__video--html5::-webkit-media-controls-time-remaining-display {
+    color: #fff !important;
+    opacity: 1 !important;
+    display: block !important;
+    visibility: visible !important;
+    font-size: 12px !important;
+    background-color: transparent !important;
+}
+
+/* Убеждаемся, что элементы управления всегда видны */
+video.trailer-modal__video--html5:hover::-webkit-media-controls-panel,
+video.trailer-modal__video--html5::-webkit-media-controls-panel {
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+/* Для iframe (RuTube) - элементы управления встроены в iframe */
+.trailer-modal__video--iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: #000;
+}
+
+/* Убеждаемся, что iframe виден */
+.trailer-modal__video-wrapper iframe.trailer-modal__video--iframe {
+    width: 100% !important;
+    height: 100% !important;
+    border: none !important;
+    display: block !important;
 }
 
 .trailer-modal__title {
     position: absolute;
-    bottom: 60px;
+    bottom: 80px;
     left: 20px;
     right: 20px;
     color: #fff;

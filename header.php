@@ -17,7 +17,7 @@ $current   = basename($_SERVER['SCRIPT_NAME']);
 </head>
 <body>
 <!-- Визуальные эффекты для кинотеатра -->
-<div class="cinema-particles">
+<div class="cinema-particles" id="cinema-particles">
     <span class="particle particle--1"></span>
     <span class="particle particle--2"></span>
     <span class="particle particle--3"></span>
@@ -153,12 +153,49 @@ $current   = basename($_SERVER['SCRIPT_NAME']);
                     </a>
                 </div>
             </div>
-            <button class="topbar__icon-btn" id="calendar-btn" title="Календарь">📅</button>
+            <div class="topbar__search" style="position: relative;">
+                <form method="get" action="/search.php" style="display: flex; align-items: center;">
+                    <input 
+                        type="text" 
+                        name="q" 
+                        placeholder="Поиск фильмов..." 
+                        class="topbar__search-input"
+                        autocomplete="off"
+                        id="header-search-input"
+                        style="width: 200px; padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-main); font-size: 13px;">
+                    <button type="submit" class="topbar__icon-btn" style="margin-left: 4px;" title="Поиск">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <path d="m21 21-4.35-4.35"></path>
+                        </svg>
+                    </button>
+                </form>
+                <div id="header-search-suggestions" class="search-suggestions" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 8px;"></div>
+            </div>
+            <button class="topbar__icon-btn" id="particles-toggle-btn" title="Включить/выключить эффект частиц">✨</button>
+            <button class="topbar__icon-btn topbar__icon-btn--calendar" id="calendar-btn" title="Календарь">
+                <svg class="calendar-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="4" y="5" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                    <line x1="4" y1="10" x2="20" y2="10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    <line x1="8" y1="3" x2="8" y2="7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    <line x1="16" y1="3" x2="16" y2="7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    <circle cx="9" cy="14" r="1" fill="currentColor" opacity="0.8"/>
+                    <circle cx="12" cy="14" r="1" fill="currentColor" opacity="0.8"/>
+                    <circle cx="15" cy="14" r="1" fill="currentColor" opacity="0.8"/>
+                    <circle cx="9" cy="17" r="1" fill="currentColor" opacity="0.8"/>
+                    <circle cx="12" cy="17" r="1" fill="currentColor" opacity="0.8"/>
+                </svg>
+            </button>
             <button class="topbar__icon-btn" id="menu-btn" title="Меню">☰</button>
         </nav>
 
         <div class="topbar__right">
             <?php if (isLoggedIn()): ?>
+                <a href="/watchlist.php" class="topbar__icon-btn" title="Избранное" style="margin-right: 8px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                    </svg>
+                </a>
                 <a href="/profile.php" class="topbar__profile-btn">Личный кабинет</a>
             <?php else: ?>
                 <a href="/login.php" class="topbar__profile-btn">Личный кабинет</a>

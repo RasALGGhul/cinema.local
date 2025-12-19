@@ -1,9 +1,8 @@
+// Проверка загрузки скрипта
+console.log('=== main.js загружен ===');
+
 (function () {
-    if (!window.CINEMA_DATA) {
-        console.warn('CINEMA_DATA не загружен, пропускаем инициализацию');
-        return;
-    }
-    
+    console.log('=== Начало выполнения main.js ===');
     // Делаем функции доступными глобально для использования на других страницах
     window.openBookingModal = null;
     window.loadBookingMovieSessions = null;
@@ -11,24 +10,40 @@
     window.switchBookingTab = null;
 
     const moviesById = {};
-    // Добавляем фильмы из основного списка
-    if (window.CINEMA_DATA.movies) {
-    window.CINEMA_DATA.movies.forEach(m => {
-            const id = typeof m.id === 'number' ? m.id : parseInt(m.id);
-            moviesById[id] = m;
-            console.log('Добавлен фильм в moviesById:', m.title, 'ID:', id);
-        });
+    
+    // Делаем moviesById доступным глобально для других IIFE
+    // Обновляем ссылку при каждом изменении
+    Object.defineProperty(window, 'moviesById', {
+        get: function() { return moviesById; },
+        configurable: true
+    });
+    
+    // Функция для загрузки фильмов в карту
+    function loadMoviesToMap() {
+        if (!window.CINEMA_DATA) return;
+        
+        // Добавляем фильмы из основного списка
+        if (window.CINEMA_DATA.movies) {
+            window.CINEMA_DATA.movies.forEach(m => {
+                const id = typeof m.id === 'number' ? m.id : parseInt(m.id);
+                moviesById[id] = m;
+                console.log('Добавлен фильм в moviesById:', m.title, 'ID:', id);
+            });
+        }
+        // Добавляем фильмы из карусели (allMovies) - они перезапишут фильмы из movies, если есть дубликаты
+        if (window.CINEMA_DATA.allMovies) {
+            window.CINEMA_DATA.allMovies.forEach(m => {
+                const id = typeof m.id === 'number' ? m.id : parseInt(m.id);
+                moviesById[id] = m;
+                console.log('Добавлен фильм в moviesById из allMovies:', m.title, 'ID:', id);
+            });
+        }
+        console.log('Всего фильмов в moviesById:', Object.keys(moviesById).length);
+        console.log('Фильмы в moviesById:', Object.keys(moviesById).map(id => ({id: id, title: moviesById[id]?.title})));
     }
-    // Добавляем фильмы из карусели (allMovies) - они перезапишут фильмы из movies, если есть дубликаты
-    if (window.CINEMA_DATA.allMovies) {
-        window.CINEMA_DATA.allMovies.forEach(m => {
-            const id = typeof m.id === 'number' ? m.id : parseInt(m.id);
-            moviesById[id] = m;
-            console.log('Добавлен фильм в moviesById из allMovies:', m.title, 'ID:', id);
-        });
-    }
-    console.log('Всего фильмов в moviesById:', Object.keys(moviesById).length);
-    console.log('Фильмы в moviesById:', Object.keys(moviesById).map(id => ({id: id, title: moviesById[id]?.title})));
+    
+    // Загружаем фильмы сразу, если CINEMA_DATA уже есть
+    loadMoviesToMap();
 
     const modal = document.getElementById('booking-modal');
     const closeBtn = document.getElementById('booking-close');
@@ -100,6 +115,13 @@
     }
 
     function openModal(movie) {
+        console.log('=== openModal вызван ===', movie);
+        
+        if (!modal) {
+            console.error('Модальное окно не найдено');
+            return;
+        }
+        
         // Если передан объект фильма, используем его напрямую
         if (movie && movie.id) {
             console.log('openModal вызван с фильмом:', movie.title, 'ID:', movie.id);
@@ -130,6 +152,8 @@
     // Функция извлечения RuTube ID из URL
     function getRuTubeId(url) {
         if (!url) return null;
+        // Очищаем URL от пробелов и лишних символов
+        url = url.trim();
         const patterns = [
             /rutube\.ru\/video\/([^\/\?\n&#]+)/,
             /rutube\.ru\/play\/embed\/([^\/\?\n&#]+)/,
@@ -138,7 +162,8 @@
         for (const pattern of patterns) {
             const match = url.match(pattern);
             if (match && match[1]) {
-                return match[1];
+                // Очищаем ID от лишних символов
+                return match[1].trim();
             }
         }
         return null;
@@ -154,10 +179,14 @@
 
     // Функция открытия трейлера
     function openTrailerModal(videoUrl, movieTitle = '') {
+        console.log('openTrailerModal вызвана:', videoUrl, movieTitle);
         if (!videoUrl) {
             console.error('URL трейлера не указан');
             return;
         }
+
+        // Очищаем URL от пробелов и лишних символов
+        videoUrl = videoUrl.trim();
 
         // Создаем модальное окно для трейлера, если его еще нет
         let trailerModal = document.getElementById('booking-trailer-modal');
@@ -177,7 +206,7 @@
             videoHtml = `
                 <iframe 
                     id="booking-trailer-video"
-                    class="trailer-modal__video"
+                    class="trailer-modal__video trailer-modal__video--iframe"
                     src="${videoUrl}"
                     frameborder="0"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -189,12 +218,12 @@
             // Пытаемся извлечь RuTube ID из обычного URL
             const rutubeId = getRuTubeId(videoUrl);
             if (rutubeId) {
-                // Используем RuTube embed URL
+                // Используем RuTube embed URL с параметрами для показа контролов
                 videoHtml = `
                     <iframe 
                         id="booking-trailer-video"
-                        class="trailer-modal__video"
-                        src="https://rutube.ru/play/embed/${rutubeId}?autoplay=1"
+                        class="trailer-modal__video trailer-modal__video--iframe"
+                        src="https://rutube.ru/play/embed/${rutubeId}?autoplay=1&controls=1"
                         frameborder="0"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowfullscreen
@@ -206,11 +235,13 @@
                 videoHtml = `
                     <video 
                         id="booking-trailer-video"
-                        class="trailer-modal__video"
+                        class="trailer-modal__video trailer-modal__video--html5"
                         controls
+                        controlsList="nodownload"
                         preload="metadata"
                         playsinline
-                        autoplay>
+                        autoplay
+                        style="width: 100%; height: 100%;">
                         <source src="${videoUrl}" type="video/mp4">
                         Ваш браузер не поддерживает воспроизведение видео.
                     </video>
@@ -269,6 +300,16 @@
     window.loadBookingMovieSessions = loadMovieSessions;
     window.loadBookingSession = loadSession;
     window.switchBookingTab = switchTab;
+    window.openTrailerModal = openTrailerModal;
+    console.log('Функции экспортированы в window:', {
+        openBookingModal: typeof window.openBookingModal,
+        openTrailerModal: typeof window.openTrailerModal
+    });
+    console.log('Функции экспортированы в window:', {
+        openBookingModal: typeof window.openBookingModal,
+        openTrailerModal: typeof window.openTrailerModal
+    });
+    window.openTrailerModal = openTrailerModal;
 
     function closeModal() {
         modal.classList.add('booking-modal--hidden');
@@ -344,7 +385,6 @@
             console.error('Фильм не найден:', movieIdOrMovie);
             return;
         }
-
         console.log('loadMovieSessions: загружаем сеансы для фильма:', movie.title, 'ID:', movie.id);
         currentMovie = movie;
         allSessions = movie.allSessions || movie.sessions || [];
@@ -688,37 +728,74 @@
         validatePaymentForm();
     }
 
+    // Делаем функции доступными глобально
+    window.loadMoviesToMap = loadMoviesToMap;
+    
     // Функция инициализации кликов по карточкам фильмов
     function initMovieCards() {
         const cards = document.querySelectorAll('.movie-card');
+        console.log('Инициализация карточек фильмов:', cards.length);
+        
         cards.forEach(card => {
             card.addEventListener('click', function(e) {
+                // Не переходим, если кликнули на кнопку избранного или другие интерактивные элементы
+                if (e.target.closest('.watchlist-btn') || 
+                    e.target.closest('button') || 
+                    e.target.tagName === 'BUTTON') {
+                    return;
+                }
+                
                 e.preventDefault();
                 e.stopPropagation();
                 
                 const movieId = parseInt(card.dataset.movieId);
+                console.log('Клик по карточке фильма, ID:', movieId);
+                
                 if (movieId) {
-                    const movie = moviesById[movieId];
-                    if (movie) {
-                        openModal(movie);
+                    // Сначала ищем в moviesById
+                    let movie = moviesById[movieId];
+                    
+                    // Если не нашли, ищем в CINEMA_DATA
+                    if (!movie && window.CINEMA_DATA) {
+                        if (window.CINEMA_DATA.movies) {
+                            movie = window.CINEMA_DATA.movies.find(m => {
+                                const mId = typeof m.id === 'number' ? m.id : parseInt(m.id);
+                                return mId === movieId;
+                            });
+                        }
+                        if (!movie && window.CINEMA_DATA.allMovies) {
+                            movie = window.CINEMA_DATA.allMovies.find(m => {
+                                const mId = typeof m.id === 'number' ? m.id : parseInt(m.id);
+                                return mId === movieId;
+                            });
+                        }
+                    }
+                    
+                    if (movie && window.openBookingModal) {
+                        console.log('Открытие модального окна для фильма:', movie.title);
+                        window.openBookingModal(movie);
                     } else {
-                        // Если фильм не найден в moviesById, загружаем по ID
-                        openModal();
-                        loadMovieSessions(movieId);
-                        switchTab('session');
+                        console.error('Фильм не найден или функция openBookingModal недоступна', {
+                            movieId: movieId,
+                            movie: movie,
+                            openBookingModal: typeof window.openBookingModal
+                        });
                     }
                 }
             });
         });
     }
     
+    // Делаем функцию доступной глобально
+    window.initMovieCards = initMovieCards;
+    
     // Инициализируем клики по карточкам после загрузки DOM
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
-            setTimeout(initMovieCards, 100);
+            setTimeout(initMovieCards, 200);
         });
     } else {
-        setTimeout(initMovieCards, 100);
+        setTimeout(initMovieCards, 200);
     }
 
     // Клик по кнопкам времени на странице фильма
@@ -732,7 +809,7 @@
                 loadMovieSessions(movieId);
                 setTimeout(() => {
                     loadSession(sessionId);
-                    // Автоматический переход на вкладку "Места" после выбора сеанса
+                    // Автоматический переход на вкладку "Места" после загрузки сеанса
                     setTimeout(() => {
                         switchTab('seats');
                     }, 300);
@@ -741,32 +818,6 @@
         });
     });
 
-    // Клик по кнопкам времени (старый способ, для обратной совместимости)
-    document.querySelectorAll('.session-chip').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const sessionId = btn.dataset.sessionId;
-            const movieId = parseInt(btn.dataset.movieId);
-            if (movieId) {
-            openModal();
-                loadMovieSessions(movieId);
-                setTimeout(() => {
-            loadSession(sessionId);
-                    // Автоматический переход на вкладку "Места" после выбора сеанса
-                    setTimeout(() => {
-                        switchTab('seats');
-                    }, 300);
-                }, 100);
-            }
-        });
-    });
-
-    // Убираем возможность клика по вкладкам - теперь только автоматический переход
-    // tabs.forEach(tab => {
-    //     tab.addEventListener('click', () => {
-    //         switchTab(tab.dataset.tab);
-    //     });
-    // });
 
     closeBtn.addEventListener('click', closeModal);
     modal.addEventListener('click', (e) => {
@@ -787,10 +838,9 @@
 
     // Переход к оплате
     if (nextBtn) {
-    nextBtn.addEventListener('click', () => {
-        if (!currentSession || selectedSeats.size === 0) return;
+        nextBtn.addEventListener('click', () => {
+            if (!currentSession || selectedSeats.size === 0) return;
             renderPaymentTab();
-            // Автоматический переход на вкладку "Оплата" после выбора мест
             setTimeout(() => {
                 switchTab('payment');
             }, 300);
@@ -850,8 +900,7 @@
                         updatePaymentTotal();
                     }
                 })
-                .catch(error => {
-                    console.error('Ошибка проверки промокода:', error);
+                .catch(() => {
                     showPromoStatus('Ошибка при проверке промокода', 'error');
                 });
         });
@@ -963,95 +1012,218 @@
             switchTab('seats');
         });
     }
-})();
+})(); // eslint-disable-line
+// Закрытие первой основной IIFE
 
 // КАЛЕНДАРЬ - МОДАЛЬНОЕ ОКНО
 (function() {
-    const calendarBtn = document.getElementById('calendar-btn');
-    const calendarModal = document.getElementById('calendar-modal');
-    const calendarClose = document.getElementById('calendar-close');
-    const calendarBackdrop = calendarModal?.querySelector('.calendar-modal__backdrop');
+    function initCalendar() {
+        console.log('=== Инициализация календаря ===');
+        const calendarBtn = document.getElementById('calendar-btn');
+        const calendarModal = document.getElementById('calendar-modal');
+        
+        if (!calendarBtn) {
+            console.warn('Кнопка календаря не найдена');
+            return false;
+        }
+        
+        if (!calendarModal) {
+            console.warn('Модальное окно календаря не найдено');
+            return false;
+        }
+        
+        const calendarClose = document.getElementById('calendar-close');
+        const calendarBackdrop = calendarModal.querySelector('.calendar-modal__backdrop');
 
-    if (calendarBtn && calendarModal) {
-        calendarBtn.addEventListener('click', () => {
+        console.log('Элементы календаря найдены:', {
+            calendarBtn: !!calendarBtn,
+            calendarModal: !!calendarModal,
+            calendarClose: !!calendarClose,
+            calendarBackdrop: !!calendarBackdrop
+        });
+
+        console.log('Настройка обработчиков календаря');
+        
+        // Удаляем старые обработчики, если есть
+        const newBtn = calendarBtn.cloneNode(true);
+        calendarBtn.parentNode.replaceChild(newBtn, calendarBtn);
+        
+        newBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            console.log('Клик по кнопке календаря');
             calendarModal.classList.remove('calendar-modal--hidden');
             document.body.style.overflow = 'hidden';
         });
 
         if (calendarClose) {
-            calendarClose.addEventListener('click', () => {
+            calendarClose.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Закрытие календаря');
                 calendarModal.classList.add('calendar-modal--hidden');
                 document.body.style.overflow = '';
             });
         }
 
         if (calendarBackdrop) {
-            calendarBackdrop.addEventListener('click', () => {
+            calendarBackdrop.addEventListener('click', function(e) {
+                e.preventDefault();
+                console.log('Закрытие календаря по клику на backdrop');
                 calendarModal.classList.add('calendar-modal--hidden');
                 document.body.style.overflow = '';
             });
         }
 
         // Закрытие по ESC
-        document.addEventListener('keydown', (e) => {
+        document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape' && !calendarModal.classList.contains('calendar-modal--hidden')) {
                 calendarModal.classList.add('calendar-modal--hidden');
                 document.body.style.overflow = '';
             }
         });
+        
+        console.log('✓ Календарь инициализирован успешно');
+        return true;
     }
+    
+    function tryInitCalendar(attempt = 0) {
+        const maxAttempts = 10;
+        
+        function doInit() {
+            const result = initCalendar();
+            if (!result && attempt < maxAttempts) {
+                console.log(`Повторная попытка инициализации календаря (${attempt + 1}/${maxAttempts})`);
+                setTimeout(() => tryInitCalendar(attempt + 1), 500);
+            } else if (!result) {
+                console.error('Не удалось инициализировать календарь после', maxAttempts, 'попыток');
+            }
+        }
+        
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function() {
+                setTimeout(doInit, 500);
+            });
+        } else {
+            setTimeout(doInit, 500);
+        }
+    }
+    
+    // Запускаем инициализацию календаря
+    tryInitCalendar();
 })();
 
 // МОБИЛЬНОЕ МЕНЮ
 (function() {
     function initMobileMenu() {
+        console.log('=== Инициализация мобильного меню ===');
         const menuBtn = document.getElementById('menu-btn');
         const topbarNav = document.querySelector('.topbar__nav');
         
-        if (menuBtn && topbarNav) {
-            menuBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                topbarNav.classList.toggle('topbar__nav--mobile-open');
-                menuBtn.classList.toggle('topbar__icon-btn--active');
+        if (!menuBtn) {
+            console.warn('Кнопка меню не найдена');
+            return false;
+        }
+        
+        if (!topbarNav) {
+            console.warn('Навигация не найдена');
+            return false;
+        }
+        
+        console.log('Элементы меню найдены');
+        console.log('Настройка обработчиков мобильного меню');
+        
+        // Удаляем старые обработчики, если есть
+        const newMenuBtn = menuBtn.cloneNode(true);
+        menuBtn.parentNode.replaceChild(newMenuBtn, menuBtn);
+        
+        newMenuBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            console.log('Клик по кнопке меню');
+            topbarNav.classList.toggle('topbar__nav--mobile-open');
+            newMenuBtn.classList.toggle('topbar__icon-btn--active');
+        });
+        
+        // Закрытие меню при клике вне его
+        document.addEventListener('click', function(e) {
+            if (!topbarNav.contains(e.target) && !newMenuBtn.contains(e.target)) {
+                topbarNav.classList.remove('topbar__nav--mobile-open');
+                newMenuBtn.classList.remove('topbar__icon-btn--active');
+            }
+        });
+        
+        // Закрытие меню при клике на ссылку
+        topbarNav.querySelectorAll('.topbar__link').forEach(link => {
+            link.addEventListener('click', function() {
+                topbarNav.classList.remove('topbar__nav--mobile-open');
+                newMenuBtn.classList.remove('topbar__icon-btn--active');
             });
-            
-            // Закрытие меню при клике вне его
-            document.addEventListener('click', (e) => {
-                if (!topbarNav.contains(e.target) && !menuBtn.contains(e.target)) {
-                    topbarNav.classList.remove('topbar__nav--mobile-open');
-                    menuBtn.classList.remove('topbar__icon-btn--active');
-                }
+        });
+        
+        console.log('✓ Мобильное меню инициализировано успешно');
+        return true;
+    }
+    
+    function tryInitMobileMenu(attempt = 0) {
+        const maxAttempts = 10;
+        
+        function doInit() {
+            const result = initMobileMenu();
+            if (!result && attempt < maxAttempts) {
+                console.log(`Повторная попытка инициализации меню (${attempt + 1}/${maxAttempts})`);
+                setTimeout(() => tryInitMobileMenu(attempt + 1), 500);
+            } else if (!result) {
+                console.error('Не удалось инициализировать меню после', maxAttempts, 'попыток');
+            }
+        }
+        
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function() {
+                setTimeout(doInit, 500);
             });
-            
-            // Закрытие меню при клике на ссылку
-            topbarNav.querySelectorAll('.topbar__link').forEach(link => {
-                link.addEventListener('click', () => {
-                    topbarNav.classList.remove('topbar__nav--mobile-open');
-                    menuBtn.classList.remove('topbar__icon-btn--active');
-                });
-            });
+        } else {
+            setTimeout(doInit, 500);
         }
     }
     
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initMobileMenu);
-    } else {
-        initMobileMenu();
-    }
+    // Запускаем инициализацию мобильного меню
+    tryInitMobileMenu();
 })();
 
-// Инициализация карусели баннеров и меню жанров после загрузки DOM
+// Инициализация карусели баннеров и меню жанров
+// ВАЖНО: Эта функция должна быть внутри первой IIFE, но она объявлена здесь
+// из-за структуры кода. Она будет доступна через замыкание.
 (function() {
+    // Инициализация карусели баннеров и меню жанров (внутри первой IIFE)
     function initHeroBanner() {
+        console.log('=== Инициализация карусели баннеров ===');
         const banner = document.querySelector('.hero-banner');
-        if (!banner) return;
+        if (!banner) {
+            console.warn('Баннер не найден');
+            return false;
+        }
 
         const slides = banner.querySelectorAll('.hero-banner__slide');
         const dots = banner.querySelectorAll('.hero-banner__dot');
         const prevBtn = banner.querySelector('.hero-banner__arrow--prev');
         const nextBtn = banner.querySelector('.hero-banner__arrow--next');
 
-        if (slides.length === 0) return;
+        console.log('Элементы карусели:', {
+            slides: slides.length,
+            dots: dots.length,
+            prevBtn: !!prevBtn,
+            nextBtn: !!nextBtn
+        });
+
+        if (slides.length === 0) {
+            console.warn('Слайды не найдены');
+            return false;
+        }
+        
+        if (!prevBtn || !nextBtn) {
+            console.warn('Стрелки навигации не найдены');
+        }
 
         let currentSlide = 0;
         let autoSlideInterval = null;
@@ -1113,22 +1285,24 @@
                             });
                         }
                         
-                        if (!movie && moviesById[searchId]) {
-                            movie = moviesById[searchId];
+                        if (!movie && window.moviesById && window.moviesById[searchId]) {
+                            movie = window.moviesById[searchId];
                         }
                         
                         if (movie) {
                             console.log('✓ Найден фильм по ID:', movie.title, 'ID:', movie.id);
                         }
                     }
+                    
+                    // Проверяем соответствие названия
+                    if (movie && movie.title !== movieTitleFromBanner) {
+                        console.warn('⚠ Название не совпадает! На баннере:', movieTitleFromBanner, 'Найден:', movie.title);
+                    }
                 }
                 
                 // Если нашли фильм, открываем модальное окно
                 if (movie && window.openBookingModal) {
-                    // Проверяем соответствие названия
-                    if (movie.title !== movieTitleFromBanner) {
-                        console.warn('⚠ Название не совпадает! На баннере:', movieTitleFromBanner, 'Найден:', movie.title);
-                    }
+                    console.log('✓ Найден фильм по названию:', movie.title, 'ID:', movie.id);
                     window.openBookingModal(movie);
                 } else if (window.openBookingModal) {
                     console.error('✗ Фильм не найден. ID:', movieId, 'Название:', movieTitleFromBanner);
@@ -1170,10 +1344,16 @@
             showSlide(currentSlide - 1);
         }
 
-        // Обработчики для кнопок
+        // Обработчики для кнопок - удаляем старые и добавляем новые
         if (nextBtn) {
-            nextBtn.addEventListener('click', (e) => {
+            // Удаляем старые обработчики
+            const newNextBtn = nextBtn.cloneNode(true);
+            nextBtn.parentNode.replaceChild(newNextBtn, nextBtn);
+            
+            newNextBtn.addEventListener('click', function(e) {
+                e.preventDefault();
                 e.stopPropagation();
+                console.log('Клик по кнопке "Следующий"');
                 // Останавливаем автолистание перед ручным переключением
                 if (autoSlideInterval) {
                     clearInterval(autoSlideInterval);
@@ -1182,11 +1362,20 @@
                 nextSlide();
                 resetAutoSlide();
             });
+            console.log('Обработчик для кнопки "Следующий" установлен');
+        } else {
+            console.warn('Кнопка "Следующий" не найдена');
         }
 
         if (prevBtn) {
-            prevBtn.addEventListener('click', (e) => {
+            // Удаляем старые обработчики
+            const newPrevBtn = prevBtn.cloneNode(true);
+            prevBtn.parentNode.replaceChild(newPrevBtn, prevBtn);
+            
+            newPrevBtn.addEventListener('click', function(e) {
+                e.preventDefault();
                 e.stopPropagation();
+                console.log('Клик по кнопке "Предыдущий"');
                 // Останавливаем автолистание перед ручным переключением
                 if (autoSlideInterval) {
                     clearInterval(autoSlideInterval);
@@ -1195,6 +1384,9 @@
                 prevSlide();
                 resetAutoSlide();
             });
+            console.log('Обработчик для кнопки "Предыдущий" установлен');
+        } else {
+            console.warn('Кнопка "Предыдущий" не найдена');
         }
 
         // Обработчики для точек
@@ -1231,19 +1423,36 @@
 
         // Запускаем автоматическое листание
         startAutoSlide();
+        console.log('Автолистание запущено');
 
         // Останавливаем автолистание при наведении
-        banner.addEventListener('mouseenter', () => {
+        banner.addEventListener('mouseenter', function() {
             if (autoSlideInterval) {
                 clearInterval(autoSlideInterval);
+                autoSlideInterval = null;
             }
         });
 
         // Возобновляем автолистание при уходе курсора
-        banner.addEventListener('mouseleave', () => {
+        banner.addEventListener('mouseleave', function() {
             startAutoSlide();
         });
+        
+        console.log('Карусель инициализирована успешно');
+        return true;
     }
+    
+    // Делаем функцию доступной глобально
+    window._initHeroBanner = initHeroBanner;
+})();
+
+// Возвращаемся к первой IIFE
+(function() {
+    // Используем функцию из предыдущего блока
+    const initHeroBanner = window._initHeroBanner || function() {
+        console.error('initHeroBanner не найдена');
+        return false;
+    };
 
     function initGenresDropdown() {
         const genresBtn = document.getElementById('genres-btn');
@@ -1276,25 +1485,121 @@
             });
         });
     }
+
+    // Инициализируем карусель и меню жанров независимо от CINEMA_DATA
+    function initUI() {
+        console.log('=== Инициализация UI компонентов ===');
+        try {
+            const bannerResult = initHeroBanner();
+            if (!bannerResult) {
+                console.warn('Карусель не инициализирована, повторная попытка через 500мс');
+                setTimeout(() => {
+                    initHeroBanner();
+                }, 500);
+            }
+            initGenresDropdown();
+            console.log('UI компоненты инициализированы');
+        } catch (error) {
+            console.error('Ошибка при инициализации UI:', error);
+        }
+    }
     
-    // Инициализируем после загрузки DOM и CINEMA_DATA
-    function initAll() {
+    // Инициализируем карточки фильмов после загрузки CINEMA_DATA
+    function initMovieData() {
+        if (window.loadMoviesToMap) {
+            window.loadMoviesToMap();
+        }
+        
         if (!window.CINEMA_DATA) {
             console.warn('CINEMA_DATA еще не загружен, ждем...');
-            setTimeout(initAll, 100);
+            setTimeout(initMovieData, 100);
             return;
         }
         
-        console.log('Инициализация карусели и меню жанров');
-        initHeroBanner();
-        initGenresDropdown();
+        console.log('Инициализация карточек фильмов');
+        if (window.initMovieCards) {
+            window.initMovieCards();
+        }
     }
     
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => {
-            setTimeout(initAll, 100);
-        });
-    } else {
-        setTimeout(initAll, 100);
+    // Инициализация при загрузке страницы
+    function startInit() {
+        console.log('=== Начало инициализации ===');
+        console.log('readyState:', document.readyState);
+        
+        function doInit() {
+            console.log('Выполнение инициализации...');
+            try {
+                initUI();
+                initMovieData();
+            } catch (error) {
+                console.error('Ошибка при инициализации:', error);
+            }
+        }
+        
+        if (document.readyState === 'loading') {
+            console.log('DOM еще загружается, ждем DOMContentLoaded');
+            document.addEventListener('DOMContentLoaded', function() {
+                console.log('DOM загружен, запускаем инициализацию');
+                setTimeout(doInit, 500);
+            });
+        } else {
+            console.log('DOM уже загружен, запускаем инициализацию');
+            setTimeout(doInit, 500);
+        }
     }
+    
+    // Запускаем инициализацию сразу
+    startInit();
 })();
+// Закрытие второй IIFE с функциями инициализации
+
+// Автодополнение поиска в header
+(function() {
+    const searchInput = document.getElementById('header-search-input');
+    const suggestionsDiv = document.getElementById('header-search-suggestions');
+    let searchTimeout = null;
+    
+    if (!searchInput || !suggestionsDiv) return;
+    
+    searchInput.addEventListener('input', function() {
+        const query = this.value.trim();
+        
+        clearTimeout(searchTimeout);
+        
+        if (query.length < 2) {
+            suggestionsDiv.style.display = 'none';
+            return;
+        }
+        
+        searchTimeout = setTimeout(() => {
+            fetch(`/api/movie_search.php?q=${encodeURIComponent(query)}&limit=5`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.movies && data.movies.length > 0) {
+                        suggestionsDiv.innerHTML = data.movies.map(movie => `
+                            <a href="/movie.php?id=${movie.id}" class="search-suggestion-item" style="display: flex; gap: 12px; padding: 12px; text-decoration: none; color: var(--text-main); border-bottom: 1px solid var(--border-subtle); transition: background 0.2s;">
+                                <img src="${movie.poster || 'https://via.placeholder.com/40x60.png'}" alt="" style="width: 40px; height: 60px; object-fit: cover; border-radius: 4px;">
+                                <div>
+                                    <div style="font-weight: 600;">${movie.title}</div>
+                                    <div style="font-size: 12px; color: var(--text-muted);">${movie.genre}</div>
+                                </div>
+                            </a>
+                        `).join('');
+                        suggestionsDiv.style.display = 'block';
+                    } else {
+                        suggestionsDiv.style.display = 'none';
+                    }
+                })
+                .catch(() => {
+                    suggestionsDiv.style.display = 'none';
+                });
+        }, 300);
+    });
+    
+    document.addEventListener('click', function(e) {
+        if (!searchInput.contains(e.target) && !suggestionsDiv.contains(e.target)) {
+            suggestionsDiv.style.display = 'none';
+        }
+    });
+})(); // eslint-disable-line

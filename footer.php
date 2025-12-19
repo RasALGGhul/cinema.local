@@ -38,6 +38,7 @@
     <div class="footer__inner">
         <div class="footer__left">© 2025 CinemaPoint</div>
         <div class="footer__right">
+            <a href="/news.php" class="footer__link">Новости</a>
             <a href="/visit-rules.php" class="footer__link">Правила посещения</a>
             <a href="/privacy-policy.php" class="footer__link">Политика конфиденциальности</a>
         </div>
@@ -45,5 +46,41 @@
 </footer>
 
 <script src="/assets/js/main.js"></script>
+<script src="/assets/js/init.js"></script>
+<script>
+// Переключение эффекта летающих частиц
+(function() {
+    const particlesContainer = document.getElementById('cinema-particles');
+    const toggleBtn = document.getElementById('particles-toggle-btn');
+    
+    if (!particlesContainer || !toggleBtn) return;
+    
+    // Проверяем сохраненную настройку
+    const particlesEnabled = localStorage.getItem('particlesEnabled') !== 'false';
+    
+    // Применяем сохраненную настройку
+    if (!particlesEnabled) {
+        particlesContainer.classList.add('cinema-particles--hidden');
+        toggleBtn.style.opacity = '0.5';
+    }
+    
+    // Обработчик клика
+    toggleBtn.addEventListener('click', function() {
+        const isHidden = particlesContainer.classList.contains('cinema-particles--hidden');
+        
+        if (isHidden) {
+            // Включаем частицы
+            particlesContainer.classList.remove('cinema-particles--hidden');
+            toggleBtn.style.opacity = '1';
+            localStorage.setItem('particlesEnabled', 'true');
+        } else {
+            // Выключаем частицы
+            particlesContainer.classList.add('cinema-particles--hidden');
+            toggleBtn.style.opacity = '0.5';
+            localStorage.setItem('particlesEnabled', 'false');
+        }
+    });
+})();
+</script>
 </body>
 </html>

@@ -216,8 +216,8 @@ $todayStr = $today->format('Y-m-d');
                 <span class="hero-banner__dot <?= $i === 0 ? 'hero-banner__dot--active' : '' ?>" data-dot-index="<?= $i ?>"></span>
             <?php endfor; ?>
         </div>
-        <button class="hero-banner__arrow hero-banner__arrow--prev" aria-label="Предыдущий слайд">←</button>
-        <button class="hero-banner__arrow hero-banner__arrow--next" aria-label="Следующий слайд">→</button>
+        <button class="hero-banner__arrow hero-banner__arrow--prev" aria-label="Предыдущий слайд" type="button">←</button>
+        <button class="hero-banner__arrow hero-banner__arrow--next" aria-label="Следующий слайд" type="button">→</button>
     </div>
 </section>
 
@@ -255,6 +255,15 @@ $todayStr = $today->format('Y-m-d');
                             <img src="<?= esc($poster) ?>" alt="<?= esc($movie['title']) ?>"
                                  class="movie-card__poster">
                             <div class="movie-card__age"><?= esc($movie['age']) ?></div>
+                            <?php if (isLoggedIn()): ?>
+                                <button class="watchlist-btn" 
+                                        data-movie-id="<?= $movie['id'] ?>"
+                                        title="Добавить в избранное">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                                    </svg>
+                                </button>
+                            <?php endif; ?>
                             <div class="movie-card__play-overlay">▶</div>
                         </div>
                         <div class="movie-card__body">
@@ -471,5 +480,45 @@ $todayStr = $today->format('Y-m-d');
         </div>
     </div>
 </div>
+
+<script>
+// Работа с избранным на главной странице
+(function() {
+    if (!<?= isLoggedIn() ? 'true' : 'false' ?>) return;
+    
+    document.querySelectorAll('.watchlist-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const movieId = this.dataset.movieId;
+            const isActive = this.classList.contains('watchlist-btn--active');
+            
+            fetch('/api/watchlist.php', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: `action=${isActive ? 'remove' : 'add'}&movie_id=${movieId}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    if (isActive) {
+                        this.classList.remove('watchlist-btn--active');
+                    } else {
+                        this.classList.add('watchlist-btn--active');
+                    }
+                }
+            });
+        });
+        
+        // Проверяем, в избранном ли фильм
+        fetch(`/api/watchlist.php?action=check&movie_id=${btn.dataset.movieId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.in_watchlist) {
+                    btn.classList.add('watchlist-btn--active');
+                }
+            });
+    });
+})();
+</script>
 
 <?php require 'footer.php'; ?>
